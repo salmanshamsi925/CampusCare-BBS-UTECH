@@ -90,12 +90,12 @@ public class WebServer {
                 String body = readBody(exchange);
                 Map<String, String> params = parseJsonOrForm(body);
 
-                String title = params.getOrDefault("title", "Untitled Campus Issue");
-                String description = params.getOrDefault("description", "");
-                String categoryStr = params.getOrDefault("category", "Maintenance");
-                String location = params.getOrDefault("location", "Academic Block");
+                String title = sanitizeInput(params.getOrDefault("title", "Untitled Campus Issue"));
+                String description = sanitizeInput(params.getOrDefault("description", ""));
+                String categoryStr = sanitizeInput(params.getOrDefault("category", "Maintenance"));
+                String location = sanitizeInput(params.getOrDefault("location", "Academic Block"));
                 boolean isAnon = "true".equalsIgnoreCase(params.getOrDefault("isAnonymous", "false"));
-                String email = params.getOrDefault("email", "student@bbs-utech.edu.pk");
+                String email = sanitizeInput(params.getOrDefault("email", "student@bbs-utech.edu.pk"));
 
                 ComplaintCategory cat = ComplaintCategory.fromString(categoryStr);
 
@@ -356,6 +356,16 @@ public class WebServer {
         sb.append("]");
         sb.append("}");
         return sb.toString();
+    }
+
+    private static String sanitizeInput(String s) {
+        if (s == null) return "";
+        return s.replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;")
+                .replace("\"", "&quot;")
+                .replace("'", "&#x27;")
+                .trim();
     }
 
     private static String escapeJson(String s) {

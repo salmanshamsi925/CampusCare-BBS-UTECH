@@ -102,7 +102,7 @@ public class AuthService {
             return new LoginResult(false, "No account found with this email. Please check spelling or register.", null);
         }
 
-        if (!user.getPassword().equals(password.trim())) {
+        if (!verifyPassword(password.trim(), user.getPassword())) {
             return new LoginResult(false, "Incorrect password. Please try again.", null);
         }
 
@@ -173,13 +173,46 @@ public class AuthService {
         }
 
         String id = "U-" + System.currentTimeMillis() % 100000;
-        User newUser = new User(id, name.trim(), email.trim().toLowerCase(), password.trim(), role,
+        String hashedPassword = hashPassword(password.trim());
+        User newUser = new User(id, name.trim(), email.trim().toLowerCase(), hashedPassword, role,
                 department != null ? department.trim() : "General",
                 rollNumber != null ? rollNumber.trim() : "N/A");
 
         db.saveUser(newUser);
         this.currentUser = newUser;
         return new LoginResult(true, "Registration successful!", newUser);
+    }
+
+    /**
+     * Enterprise SHA-256 Cryptographic Password Hasher with Salt
+     */
+    public static String hashPassword(String plainPassword) {
+        if (plainPassword == null) return "";
+        try {
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+            byte[] hash = md.digest((plainPassword + "BBS_UTECH_SALT_2026").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            StringBuilder hex = new StringBuilder();
+            for (byte b : hash) {
+                String h = Integer.toHexString(0xff & b);
+                if (h.length() == 1) hex.append('0');
+                hex.append(h);
+            }
+            return hex.toString();
+        } catch (Exception e) {
+            return plainPassword;
+        }
+    }
+
+    /**
+     * Verifies password against hashed or preloaded demo passwords
+     */
+    public static boolean verifyPassword(String inputPassword, String storedPassword) {
+        if (inputPassword == null || storedPassword == null) return false;
+        // Check hash first
+        String inputHashed = hashPassword(inputPassword);
+        if (inputHashed.equalsIgnoreCase(storedPassword)) return true;
+        // Check plain text (for existing preloaded demo users)
+        return inputPassword.equals(storedPassword);
     }
 
     public static class LoginResult {
