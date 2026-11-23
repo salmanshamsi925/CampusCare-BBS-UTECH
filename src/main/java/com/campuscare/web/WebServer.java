@@ -45,6 +45,7 @@ public class WebServer {
         server.createContext("/api/upvote", new UpvoteApiHandler());
         server.createContext("/api/stats", new StatsApiHandler());
         server.createContext("/api/login", new LoginApiHandler());
+        server.createContext("/api/change-password", new ChangePasswordApiHandler());
 
         // Static files (index.html, etc.)
         server.createContext("/", new StaticFileHandler());
@@ -107,6 +108,39 @@ public class WebServer {
 
                 Complaint created = complaintService.submitComplaint(title, description, cat, location, isAnon, null, submitter);
                 sendJsonResponse(exchange, 201, complaintToJson(created));
+                return;
+            }
+
+            exchange.sendResponseHeaders(405, -1);
+        }
+    }
+
+    // ==========================================
+    // REST API: /api/change-password
+    // ==========================================
+    static class ChangePasswordApiHandler implements HttpHandler {
+        @Override
+        public void handle(HttpExchange exchange) throws IOException {
+            addCorsHeaders(exchange);
+
+            if ("OPTIONS".equalsIgnoreCase(exchange.getRequestMethod())) {
+                exchange.sendResponseHeaders(204, -1);
+                return;
+            }
+
+            if ("POST".equalsIgnoreCase(exchange.getRequestMethod())) {
+                String body = readBody(exchange);
+                Map<String, String> params = parseJsonOrForm(body);
+                String email = params.getOrDefault("email", "");
+                String oldPass = params.getOrDefault("oldPassword", "");
+                String newPass = params.getOrDefault("newPassword", "");
+
+                boolean success = authService.changePassword(email, oldPass, newPass);
+                if (success) {
+                    sendJsonResponse(exchange, 200, "{\"success\":true,\"message\":\"Password updated successfully!\"}");
+                } else {
+                    sendJsonResponse(exchange, 400, "{\"success\":false,\"message\":\"Current password incorrect or new password invalid.\"}");
+                }
                 return;
             }
 

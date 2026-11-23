@@ -63,6 +63,31 @@ public class AuthService {
     }
 
     /**
+     * Updates user password securely using SHA-256 hash.
+     */
+    public boolean changePassword(String email, String oldPassword, String newPassword) {
+        if (email == null || oldPassword == null || newPassword == null) return false;
+        if (newPassword.trim().length() < 4) return false;
+
+        User user = db.getUserByEmail(email.trim());
+        if (user == null && email.toLowerCase().endsWith("@bbs-utech.edu.pk")) {
+            String legacy = email.substring(0, email.length() - "@bbs-utech.edu.pk".length()) + "@bbsutsd.edu.pk";
+            user = db.getUserByEmail(legacy);
+        }
+        if (user == null || !verifyPassword(oldPassword.trim(), user.getPassword())) {
+            return false;
+        }
+
+        String hashed = hashPassword(newPassword.trim());
+        user.setPassword(hashed);
+        db.saveUser(user);
+        if (currentUser != null && currentUser.getEmail().equalsIgnoreCase(user.getEmail())) {
+            currentUser.setPassword(hashed);
+        }
+        return true;
+    }
+
+    /**
      * Validates BBS-UTECH / BBSUTSD University email format.
      */
     public boolean isValidUniversityEmail(String email) {

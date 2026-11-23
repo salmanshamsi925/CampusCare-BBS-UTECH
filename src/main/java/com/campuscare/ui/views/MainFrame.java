@@ -3,6 +3,7 @@ package com.campuscare.ui.views;
 import com.campuscare.model.User;
 import com.campuscare.service.AuthService;
 import com.campuscare.ui.components.ModernButton;
+import com.campuscare.ui.components.ModernPasswordField;
 import com.campuscare.ui.components.RoundedPanel;
 import com.campuscare.ui.theme.UITheme;
 import com.campuscare.ui.theme.UIUtils;
@@ -471,7 +472,34 @@ public class MainFrame extends JFrame {
         addDetailRow(detailsCard, "ID / Roll Number:", currentUser.getRollNumber());
         addDetailRow(detailsCard, "Account Role:", currentUser.getRole().getDisplayName());
         panel.add(detailsCard);
-        panel.add(Box.createVerticalStrut(18));
+        panel.add(Box.createVerticalStrut(14));
+
+        // Security Card: Change Password
+        RoundedPanel securityCard = new RoundedPanel(12, UITheme.BG_SURFACE, UITheme.LINE_BORDER);
+        securityCard.setLayout(new BorderLayout(10, 0));
+        securityCard.setBorder(BorderFactory.createEmptyBorder(12, 14, 12, 14));
+        securityCard.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JPanel secText = new JPanel();
+        secText.setLayout(new BoxLayout(secText, BoxLayout.Y_AXIS));
+        secText.setOpaque(false);
+        JLabel lblSecH = new JLabel("Account Security & Password");
+        lblSecH.setFont(UITheme.FONT_BODY_BOLD);
+        lblSecH.setForeground(UITheme.TEXT_INK);
+        JLabel lblSecSub = new JLabel("Update your personal login password.");
+        lblSecSub.setFont(UITheme.FONT_SMALL);
+        lblSecSub.setForeground(UITheme.TEXT_MUTED);
+        secText.add(lblSecH);
+        secText.add(lblSecSub);
+        securityCard.add(secText, BorderLayout.CENTER);
+
+        ModernButton btnChangePass = new ModernButton("Change Password", ModernButton.Style.GHOST, 8);
+        btnChangePass.setFont(UITheme.FONT_SMALL_BOLD);
+        btnChangePass.setPreferredSize(new Dimension(140, 34));
+        btnChangePass.addActionListener(e -> showChangePasswordDialog());
+        securityCard.add(btnChangePass, BorderLayout.EAST);
+        panel.add(securityCard);
+        panel.add(Box.createVerticalStrut(14));
 
         // Danger Zone: Account Deletion (HCI: Safely isolated in Danger Zone)
         RoundedPanel dangerCard = new RoundedPanel(12, new Color(0xFE, 0xF2, 0xF2), new Color(0xFE, 0xCA, 0xCA));
@@ -501,6 +529,74 @@ public class MainFrame extends JFrame {
         });
         dangerCard.add(btnDel, BorderLayout.EAST);
         panel.add(dangerCard);
+
+        dlg.add(panel, BorderLayout.CENTER);
+        dlg.setVisible(true);
+    }
+
+    private void showChangePasswordDialog() {
+        if (currentUser == null) return;
+        JDialog dlg = new JDialog(this, "Change Password · CampusCare", true);
+        dlg.setSize(420, 340);
+        dlg.setLocationRelativeTo(this);
+        dlg.setResizable(false);
+
+        JPanel panel = new JPanel();
+        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
+        panel.setBackground(UITheme.CARD_BG);
+        panel.setBorder(BorderFactory.createEmptyBorder(20, 24, 20, 24));
+
+        JLabel lblH = new JLabel("Change Account Password");
+        lblH.setFont(UITheme.FONT_SECTION_TITLE);
+        lblH.setForeground(UITheme.TEXT_INK);
+        panel.add(lblH);
+
+        JLabel lblSub = new JLabel("Enter current password and choose a new secure password.");
+        lblSub.setFont(UITheme.FONT_SMALL);
+        lblSub.setForeground(UITheme.TEXT_MUTED);
+        panel.add(lblSub);
+        panel.add(Box.createVerticalStrut(14));
+
+        panel.add(new JLabel("Current Password:"));
+        ModernPasswordField txtOldPass = new ModernPasswordField("••••••••");
+        txtOldPass.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
+        panel.add(txtOldPass);
+        panel.add(Box.createVerticalStrut(8));
+
+        panel.add(new JLabel("New Password (min 4 characters):"));
+        ModernPasswordField txtNewPass = new ModernPasswordField("••••••••");
+        txtNewPass.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
+        panel.add(txtNewPass);
+        panel.add(Box.createVerticalStrut(10));
+
+        JLabel lblError = new JLabel(" ");
+        lblError.setForeground(new Color(0xDC, 0x26, 0x26));
+        lblError.setFont(UITheme.FONT_SMALL_BOLD);
+        panel.add(lblError);
+        panel.add(Box.createVerticalStrut(6));
+
+        ModernButton btnSubmit = new ModernButton("Update Password", ModernButton.Style.PRIMARY);
+        btnSubmit.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
+        btnSubmit.addActionListener(e -> {
+            String oldPass = new String(txtOldPass.getPassword()).trim();
+            String newPass = new String(txtNewPass.getPassword()).trim();
+            if (oldPass.isEmpty() || newPass.isEmpty()) {
+                lblError.setText("[!] Please fill both password fields.");
+                return;
+            }
+            if (newPass.length() < 4) {
+                lblError.setText("[!] New password must be at least 4 characters.");
+                return;
+            }
+            boolean success = authService.changePassword(currentUser.getEmail(), oldPass, newPass);
+            if (success) {
+                JOptionPane.showMessageDialog(dlg, "Your password has been updated successfully!", "Password Changed", JOptionPane.INFORMATION_MESSAGE);
+                dlg.dispose();
+            } else {
+                lblError.setText("[!] Current password incorrect. Please try again.");
+            }
+        });
+        panel.add(btnSubmit);
 
         dlg.add(panel, BorderLayout.CENTER);
         dlg.setVisible(true);
