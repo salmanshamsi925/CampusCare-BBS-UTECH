@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: campuscare-bbsutech
+    env: java
+    plan: free
+    buildCommand: bash build.sh
+    startCommand: java -cp "bin:lib/*" com.campuscare.web.WebServer
